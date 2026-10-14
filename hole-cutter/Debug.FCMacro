@@ -1,6 +1,7 @@
 
 
 import FreeCAD
+import FreeCAD as App
 import FreeCADGui
 import Draft
 
@@ -60,21 +61,20 @@ def debugBezier():
 	print(spline1.Shape) # <Edge object at 0x7f9f860830a0> / (before recompute) <Shape object at 0x7f9f87843920>
 	print(spline1.Shape.Edges) # [<Edge object at 0x7f9f860800d0>]
 	print(spline1.Shape.Edges[0].Curve) # <BSplineCurve object>
-	print(spline1.Shape.Curve) # <BSplineCurve object>
+	# print(spline1.Shape.Curve) # Part.Wire has no attribute 'Curve' in current FreeCAD
 	print(spline1.Shape.Faces) # []
 	# print(spline1.Shape.valueAt(0.5,1)) # 'Part.Shape' object has no attribute 'valueAt'
 	# print(spline1.valueAt(0.5,1)) # 'FeaturePython' object has no attribute 'valueAt' :-/
 	# print(spline1.Curve) # 'FeaturePython' object has no attribute 'Curve'
 
 
-	print(spline1.Shape.valueAt(0.0)) # 'Part.Shape' object has no attribute 'valueAt'
-	print(spline1.Shape.valueAt(0.5)) # 'Part.Shape' object has no attribute 'valueAt'
-	print(spline1.Shape.valueAt(1.0)) # 'Part.Shape' object has no attribute 'valueAt'
-	print(spline1.Shape.valueAt(2.0)) # 'Part.Shape' object has no attribute 'valueAt'
-	print(spline1.Shape.Length) # 'Part.Shape' object has no attribute 'valueAt'
-	print(spline1.Shape.valueAt(0.0*spline1.Shape.Length)) # 'Part.Shape' object has no attribute 'valueAt'
-	print(spline1.Shape.valueAt(0.5*spline1.Shape.Length)) # 'Part.Shape' object has no attribute 'valueAt'
-	print(spline1.Shape.valueAt(1.0*spline1.Shape.Length)) # 'Part.Shape' object has no attribute 'valueAt'
+	print(spline1.Shape.Edges[0].valueAt(0.0)) # Edge.valueAt works; Part.Shape has no valueAt
+	print(spline1.Shape.Edges[0].valueAt(0.5))
+	print(spline1.Shape.Edges[0].valueAt(1.0))
+	print(spline1.Shape.Length)
+	print(spline1.Shape.Edges[0].valueAt(0.0*spline1.Shape.Length))
+	print(spline1.Shape.Edges[0].valueAt(0.5*spline1.Shape.Length))
+	print(spline1.Shape.Edges[0].valueAt(1.0*spline1.Shape.Length))
 
 	# print(spline1.value(0.5)) # error :-/
 	# print(spline1.NbPoles) # error :-/

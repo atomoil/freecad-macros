@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 
 import FreeCAD
+import FreeCAD as App
 import FreeCADGui
 import Part
 import Draft

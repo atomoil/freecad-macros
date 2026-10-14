@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
 
 import FreeCAD
+import FreeCAD as App
 import Part
 import math
 
-from lib import trig, addCutterPart, addBaseHolePart, createBoxViaSketcher, appendPointsToSketch, groupHolesIntoStencil, createPerpendicularBase, extrudeBase
+from lib import trig, addCutterPart, addBaseHolePart, appendPointsToSketch, groupHolesIntoStencil, createPerpendicularBase, extrudeBase
 
 
 baseHeight = 1.75
@@ -120,12 +121,12 @@ def createFan():
 	createLineOfHoles(cx+5,cy-50,10.3,distanceOuter-5,8)
 	createLineOfHoles(cx,cy-60,12,distanceOuter,12)
 
-	createPerpendicularBase(cx,cy-60,8,120,cutterLayers)
-	createPerpendicularBase(cx+(distanceOuter/2)-8,cy-80,8,160,cutterLayers)
+	createPerpendicularBase(cx,cy-60,8,120,baseHeight,cutterLayers)
+	createPerpendicularBase(cx+(distanceOuter/2)-8,cy-80,8,160,baseHeight,cutterLayers)
 
-	createPerpendicularBase(cx+distanceOuter-8,cy-90,8,180,cutterLayers) # TODO: calculate the position of far end
-	createPerpendicularBase(cx+distanceMiddle-8,cy-65,8,130,cutterLayers)
-	createPerpendicularBase(cx+distanceInner-8,cy-35,8,70,cutterLayers)
+	createPerpendicularBase(cx+distanceOuter-8,cy-90,8,180,baseHeight,cutterLayers) # TODO: calculate the position of far end
+	createPerpendicularBase(cx+distanceMiddle-8,cy-65,8,130,baseHeight,cutterLayers)
+	createPerpendicularBase(cx+distanceInner-8,cy-35,8,70,baseHeight,cutterLayers)
 
 
 

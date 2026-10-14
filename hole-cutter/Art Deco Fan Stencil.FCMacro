@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 
 import FreeCAD
+import FreeCAD as App
 import Part
 
 from lib import trig, addCutterPart, addBaseHolePart, appendPointsToSketch, groupHolesIntoStencil, createPerpendicularBase
