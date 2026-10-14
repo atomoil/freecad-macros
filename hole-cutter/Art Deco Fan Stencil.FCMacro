@@ -17,7 +17,7 @@ pusherLayers = { 'bases': [], 'inners': [], 'outers': [] }
 boxLayers = { 'bases': [], 'inners': [], 'outers': [] }
 
 # The cutter is split into pieces so that no single piece covers a large area of clay
-maxHolesPerCutter = 6
+maxHolesPerCutter = 35
 cutterPlateMargin = 1.0 # how far each cutter plate extends beyond its holes
 
 holePositions = [] # (x, y, cutterRadius) for every hole
