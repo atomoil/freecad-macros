@@ -3,14 +3,24 @@
 import FreeCAD
 import FreeCAD as App
 import Part
+import math
+import random
+from math import cos, sin, pi
 
-from lib import trig, addCutterPart, addBaseHolePart, appendPointsToSketch, groupHolesIntoStencil, createPerpendicularBase
+from lib import trig, addCutterPart, addPusherPart, addBaseHolePart, appendPointsToSketch, groupHolesIntoStencil, createPerpendicularBase, extrudeBase, getEmptyLayers
 
 
 baseHeight = 0.75 # 1.25
 
 holderLayers = { 'bases': [], 'inners': [], 'outers': [] }
+pusherLayers = { 'bases': [], 'inners': [], 'outers': [] }
 boxLayers = { 'bases': [], 'inners': [], 'outers': [] }
+
+# The cutter is split into pieces so that no single piece covers a large area of clay
+maxHolesPerCutter = 6
+cutterPlateMargin = 1.0 # how far each cutter plate extends beyond its holes
+
+holePositions = [] # (x, y, cutterRadius) for every hole
 
 
 def createLineOfHoles(ox,oy,angle,distance,total,offset=1):
@@ -20,8 +30,9 @@ def createLineOfHoles(ox,oy,angle,distance,total,offset=1):
 		thisDistance = i * (distance/(total-1))
 		thisHoleSize = (holeSize*0.6) + ((holeSize*0.4)*(i/total))
 		(x,y) = trig(ox,oy,angle,thisDistance)
-		# addCutterPart(App.activeDocument(), x,y,thisHoleSize, 0.25, holderLayers)
 		addBaseHolePart(App.activeDocument(), x,y,thisHoleSize, 0.25, holderLayers)
+		addPusherPart(App.activeDocument(), x,y,thisHoleSize, 0.25, pusherLayers, baseHeight)
+		holePositions.append((x,y,thisHoleSize))
 
 
 def createFan1():
@@ -87,24 +98,91 @@ def createFan2(createHolder=True, createBoxForMold=True):
 
 		createFanBase(cx,cy,distanceInner+12,distanceMiddle+18,distanceOuter+12, baseHeight)
 
+		# pusher stays full size so it can sit over the whole clay
+		createFanBase(cx,cy,distanceInner+12,distanceMiddle+18,distanceOuter+12, baseHeight, addScrewHoles=False, addTo=pusherLayers, addFixing=False)
+
+		createCutterPieces()
+
 	if createBoxForMold == True:
 		createFanBase(cx,cy,distanceInner+12,distanceMiddle+18,distanceOuter+12, 20.0, addScrewHoles=False, addTo=boxLayers)
 
 
 
-def createFanBase(cx,cy,distanceInner,distanceMiddle,distanceOuter, height, addScrewHoles=True, addTo=holderLayers):
+def createFanBase(cx,cy,distanceInner,distanceMiddle,distanceOuter, height, addScrewHoles=True, addTo=holderLayers, addFixing=True):
 
 	createFanBasePart(cx,cy,12+1,60+8,distanceOuter, height, addTo)
 	createFanBasePart(cx,cy,8+1,40+8,distanceMiddle, height, addTo)
 	createFanBasePart(cx,cy,4+1,20+8,distanceInner, height, addTo)
 
 	# base for fixings
-	createPerpendicularBase(cx-30,cy-(60+8),30,(60+8)*2, height, addTo)
+	if addFixing == True:
+		createPerpendicularBase(cx-30,cy-(60+8),30,(60+8)*2, height, addTo)
 	
 	# screw holes
 	if addScrewHoles == True:
 		addBaseHolePart(App.activeDocument(), cx-15,cy-40,1.5, 0, addTo)
 		addBaseHolePart(App.activeDocument(), cx-15,cy+40,1.5, 0, addTo)
+
+
+def circlePoints(x, y, r, count=16):
+	return [(x + r*cos(2*pi*i/count), y + r*sin(2*pi*i/count)) for i in range(count)]
+
+
+def cross(o, a, b):
+	return (a[0]-o[0])*(b[1]-o[1]) - (a[1]-o[1])*(b[0]-o[0])
+
+
+def convexHull(points):
+	pts = sorted(set(points))
+	lower = []
+	for p in pts:
+		while len(lower) >= 2 and cross(lower[-2], lower[-1], p) <= 0:
+			lower.pop()
+		lower.append(p)
+	upper = []
+	for p in reversed(pts):
+		while len(upper) >= 2 and cross(upper[-2], upper[-1], p) <= 0:
+			upper.pop()
+		upper.append(p)
+	return lower[:-1] + upper[:-1]
+
+
+def groupHoles(holes):
+	remaining = set(range(len(holes)))
+	groups = []
+	while remaining:
+		seed = min(remaining)
+		group = [seed]
+		remaining.discard(seed)
+		while len(group) < maxHolesPerCutter and remaining:
+			cx = sum(holes[i][0] for i in group) / len(group)
+			cy = sum(holes[i][1] for i in group) / len(group)
+			nearest = min(remaining, key=lambda i: math.hypot(holes[i][0]-cx, holes[i][1]-cy))
+			group.append(nearest)
+			remaining.discard(nearest)
+		groups.append(group)
+	return groups
+
+
+def createCutterPieces():
+	groups = groupHoles(holePositions)
+	for n, group in enumerate(groups, start=1):
+		layers = getEmptyLayers()
+		plateOutline = []
+		for i, (x, y, size) in enumerate(holePositions):
+			if i in group:
+				addCutterPart(App.activeDocument(), x, y, size, 0.25, layers, baseHeight)
+				plateOutline += circlePoints(x, y, size + 0.5 + cutterPlateMargin)
+			else:
+				# cut out every other holder hole so this cutter never covers it
+				addBaseHolePart(App.activeDocument(), x, y, size, 0.25, layers)
+
+		sketch = App.activeDocument().addObject('Sketcher::SketchObject', 'CutterSketch{:02d}'.format(n))
+		appendPointsToSketch(sketch, convexHull(plateOutline))
+		extrudeBase(sketch, baseHeight, layers)
+
+		groupHolesIntoStencil(layers, "Cutter {:02d}".format(n))
+	print("Created {} cutters".format(len(groups)))
 
 
 def createFanBasePart(x,y,angle,width,length,height,addTo):
@@ -138,4 +216,5 @@ def createFanBasePart(x,y,angle,width,length,height,addTo):
 #createFan1()
 createFan2()
 groupHolesIntoStencil(holderLayers, "Stencil")
+groupHolesIntoStencil(pusherLayers, "Pusher")
 groupHolesIntoStencil(boxLayers, "Box")
