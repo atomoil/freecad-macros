@@ -7,7 +7,7 @@ import math
 import random
 from math import cos, sin, pi
 
-from lib import trig, addCutterPart, addPusherPart, addBaseHolePart, appendPointsToSketch, groupHolesIntoStencil, createPerpendicularBase, extrudeBase, getEmptyLayers
+from lib import trig, addCutterPart, addTaperedCutterPart, addPusherPart, addBaseHolePart, appendPointsToSketch, groupHolesIntoStencil, createPerpendicularBase, extrudeBase, getEmptyLayers
 
 
 baseHeight = 0.75 # 1.25
@@ -31,7 +31,7 @@ def createLineOfHoles(ox,oy,angle,distance,total,offset=1):
 		thisHoleSize = (holeSize*0.6) + ((holeSize*0.4)*(i/total))
 		(x,y) = trig(ox,oy,angle,thisDistance)
 		addBaseHolePart(App.activeDocument(), x,y,thisHoleSize, 0.25, holderLayers)
-		addPusherPart(App.activeDocument(), x,y,thisHoleSize, 0.25, pusherLayers, baseHeight)
+		addPusherPart(App.activeDocument(), x,y,thisHoleSize, 0.5, pusherLayers, baseHeight)
 		holePositions.append((x,y,thisHoleSize))
 
 
@@ -171,7 +171,7 @@ def createCutterPieces():
 		plateOutline = []
 		for i, (x, y, size) in enumerate(holePositions):
 			if i in group:
-				addCutterPart(App.activeDocument(), x, y, size, 0.25, layers, baseHeight)
+				addTaperedCutterPart(App.activeDocument(), x, y, size, layers, baseHeight, wall=1.0)
 				plateOutline += circlePoints(x, y, size + 0.5 + cutterPlateMargin)
 			else:
 				# cut out every other holder hole so this cutter never covers it
