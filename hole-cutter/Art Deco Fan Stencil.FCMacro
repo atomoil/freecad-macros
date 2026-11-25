@@ -19,8 +19,11 @@ boxLayers = { 'bases': [], 'inners': [], 'outers': [] }
 # The cutter is split into pieces so that no single piece covers a large area of clay
 maxHolesPerCutter = 35
 cutterPlateMargin = 1.0 # how far each cutter plate extends beyond its holes
+cutterWall = 1.0 # wall thickness of the thinnest part of the cutter tube (at the top)
+pusherMargin = 6 # how far the pusher base extends past the holes on its left edge (mm)
 
 holePositions = [] # (x, y, cutterRadius) for every hole
+minPusherRadius = 0.5 # poles thinner than this are skipped and logged, as FreeCAD can't build them
 
 
 def createLineOfHoles(ox,oy,angle,distance,total,offset=1):
@@ -31,7 +34,11 @@ def createLineOfHoles(ox,oy,angle,distance,total,offset=1):
 		thisHoleSize = (holeSize*0.6) + ((holeSize*0.4)*(i/total))
 		(x,y) = trig(ox,oy,angle,thisDistance)
 		addBaseHolePart(App.activeDocument(), x,y,thisHoleSize, 0.25, holderLayers)
-		addPusherPart(App.activeDocument(), x,y,thisHoleSize, 0.5, pusherLayers, baseHeight)
+		poleRadius = thisHoleSize - 2.5*0.5
+		if poleRadius < minPusherRadius:
+			App.Console.PrintWarning("Skipped pusher pole at x={:.2f} y={:.2f}: radius {:.2f} mm is below {:.2f} mm (hole size {:.2f} mm)\n".format(x, y, poleRadius, minPusherRadius, thisHoleSize))
+		else:
+			addPusherPart(App.activeDocument(), x,y,thisHoleSize, 0.5, pusherLayers, baseHeight)
 		holePositions.append((x,y,thisHoleSize))
 
 
@@ -99,7 +106,7 @@ def createFan2(createHolder=True, createBoxForMold=True):
 		createFanBase(cx,cy,distanceInner+12,distanceMiddle+18,distanceOuter+12, baseHeight)
 
 		# pusher stays full size so it can sit over the whole clay
-		createFanBase(cx,cy,distanceInner+12,distanceMiddle+18,distanceOuter+12, baseHeight, addScrewHoles=False, addTo=pusherLayers, addFixing=False)
+		createFanBase(cx,cy,distanceInner+12,distanceMiddle+18,distanceOuter+12, baseHeight, addScrewHoles=False, addTo=pusherLayers, addFixing=False, leftMargin=pusherMargin)
 
 		createCutterPieces()
 
@@ -108,11 +115,11 @@ def createFan2(createHolder=True, createBoxForMold=True):
 
 
 
-def createFanBase(cx,cy,distanceInner,distanceMiddle,distanceOuter, height, addScrewHoles=True, addTo=holderLayers, addFixing=True):
+def createFanBase(cx,cy,distanceInner,distanceMiddle,distanceOuter, height, addScrewHoles=True, addTo=holderLayers, addFixing=True, leftMargin=0):
 
-	createFanBasePart(cx,cy,12+1,60+8,distanceOuter, height, addTo)
-	createFanBasePart(cx,cy,8+1,40+8,distanceMiddle, height, addTo)
-	createFanBasePart(cx,cy,4+1,20+8,distanceInner, height, addTo)
+	createFanBasePart(cx,cy,12+1,60+8,distanceOuter, height, addTo, leftMargin)
+	createFanBasePart(cx,cy,8+1,40+8,distanceMiddle, height, addTo, leftMargin)
+	createFanBasePart(cx,cy,4+1,20+8,distanceInner, height, addTo, leftMargin)
 
 	# base for fixings
 	if addFixing == True:
@@ -171,7 +178,7 @@ def createCutterPieces():
 		plateOutline = []
 		for i, (x, y, size) in enumerate(holePositions):
 			if i in group:
-				addTaperedCutterPart(App.activeDocument(), x, y, size, layers, baseHeight, wall=1.0)
+				addTaperedCutterPart(App.activeDocument(), x, y, size, layers, baseHeight, wall=cutterWall)
 				plateOutline += circlePoints(x, y, size + 0.5 + cutterPlateMargin)
 			else:
 				# cut out every other holder hole so this cutter never covers it
@@ -185,17 +192,18 @@ def createCutterPieces():
 	print("Created {} cutters".format(len(groups)))
 
 
-def createFanBasePart(x,y,angle,width,length,height,addTo):
+def createFanBasePart(x,y,angle,width,length,height,addTo,leftMargin=0):
 
 	sketch = App.activeDocument().addObject('Sketcher::SketchObject', 'BaseSketch')
 
-	nearL = (x,y-width)
-	nearR = (x,y+width)
+	# leftMargin extends the near (left) edge only, the far end stays put
+	nearL = (x-leftMargin,y-width)
+	nearR = (x-leftMargin,y+width)
 
-	(nx,ny) = nearL
+	(nx,ny) = (x,y-width)
 	farL = trig(nx,ny,angle,length)
 
-	(nx,ny) = nearR
+	(nx,ny) = (x,y+width)
 	farR = trig(nx,ny,-angle,length)
 
 	points = [nearL, farL, farR, nearR]
@@ -214,7 +222,8 @@ def createFanBasePart(x,y,angle,width,length,height,addTo):
 
 
 #createFan1()
-createFan2()
+#createFan2()
+createFan3()
 groupHolesIntoStencil(holderLayers, "Stencil")
 groupHolesIntoStencil(pusherLayers, "Pusher")
 groupHolesIntoStencil(boxLayers, "Box")
