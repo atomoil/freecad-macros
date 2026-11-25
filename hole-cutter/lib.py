@@ -73,6 +73,28 @@ def addCutterPart (doc, x, y, size, lineWidth, addTo, baseHeight=2):
 	addTo['outers'].append(outerSupport2)
 
 
+def addTaperedCutterPart (doc, x, y, size, addTo, baseHeight=2, wall=0.5):
+
+	# same overall height as addCutterPart, but the outer is one cone: wide at the base, narrow at the top
+	cutterHeight = baseHeight + baseHeight + 6.35
+
+	outer = doc.addObject("Part::Cone","OuterTaper")
+	outer.Radius1 = '{} mm'.format(size+0.5)
+	outer.Radius2 = '{} mm'.format(size)
+	outer.Height = '{} mm'.format(cutterHeight)
+
+	inner = doc.addObject("Part::Cylinder","Inner")
+	inner.Radius = '{} mm'.format(size-wall)
+	inner.Height = '20 mm'
+
+	placement = Placement(Vector(x,y,0),Rotation(Vector(0,0,1),1))
+	inner.Placement = placement
+	outer.Placement = placement
+
+	addTo['inners'].append(inner)
+	addTo['outers'].append(outer)
+
+
 def addPusherPart (doc, x, y, size, lineWidth, addTo, baseHeight):
 
 	# 1st & 2nd baseHeight are the height on the cutter and holder
