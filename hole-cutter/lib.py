@@ -93,6 +93,19 @@ def addTaperedCutterPart (doc, x, y, size, addTo, cutterHeight, baseHeight=2, wa
 	addTo['outers'].append(outer)
 
 
+def addPlateSquareHole (doc, x, y, squareHoleSize, baseHeight, addTo):
+
+	# square hole straight down through the cutter's base plate, for threading wire to lift the cutter out
+	hole = doc.addObject("Part::Box","SquareHole")
+	hole.Length = '{} mm'.format(squareHoleSize)
+	hole.Width = '{} mm'.format(squareHoleSize)
+	hole.Height = '{} mm'.format(baseHeight + 2)
+	hole.Placement = Placement(Vector(x - squareHoleSize/2, y - squareHoleSize/2, -1), Rotation())
+
+	addTo['inners'].append(hole)
+
+
+
 def addPusherPart (doc, x, y, size, lineWidth, addTo, baseHeight, cutterHeight):
 
 	# pole reaches the top of the cutter, plus one baseHeight to get beyond the pusher base, plus a small margin
@@ -122,6 +135,28 @@ def addBaseHolePart (doc, x, y, size, lineWidth, addTo):
 	inner.Placement = Placement(Vector(x,y,0),Rotation(Vector(0,0,1),1))
 
 	addTo['inners'].append(inner)
+
+
+def makeLabelShape(text, fontFile, fontSize, depth):
+	# text outline as solid, centred on the origin, standing on z=0
+	glyphs = Part.makeWireString(text, fontFile, fontSize, 0.0)
+	solids = []
+	for glyph in glyphs:
+		if glyph:
+			face = Part.makeFace(glyph, "Part::FaceMakerBullseye")
+			solids.append(face.extrude(Vector(0,0,depth)))
+	label = Part.makeCompound(solids)
+	bb = label.BoundBox
+	label.translate(Vector(-bb.Center.x, -bb.Center.y, -bb.ZMin))
+	return label, bb.DiagonalLength / 2
+
+
+def addLabelPart(doc, label, x, y, addTo):
+	shape = label.copy()
+	shape.translate(Vector(x,y,0))
+	feature = doc.addObject("Part::Feature","Label")
+	feature.Shape = shape
+	addTo['inners'].append(feature)
 
 
 def appendPointsToSketch(sketch, points):

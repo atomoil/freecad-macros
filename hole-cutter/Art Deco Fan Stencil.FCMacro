@@ -7,7 +7,7 @@ import math
 import random
 from math import cos, sin, pi
 
-from lib import trig, addCutterPart, addTaperedCutterPart, addPusherPart, addBaseHolePart, appendPointsToSketch, groupHolesIntoStencil, createPerpendicularBase, extrudeBase, getEmptyLayers
+from lib import trig, addCutterPart, addTaperedCutterPart, addPusherPart, addBaseHolePart, appendPointsToSketch, groupHolesIntoStencil, createPerpendicularBase, extrudeBase, getEmptyLayers, makeLabelShape, addLabelPart, addPlateSquareHole
 
 
 baseHeight = 1.25 # 0.75
@@ -23,6 +23,12 @@ maxHolesPerCutter = 18
 cutterPlateMargin = 1.0 # how far each cutter plate extends beyond its holes
 cutterWall = 1.0 # wall thickness of the thinnest part of the cutter tube (at the top)
 pusherMargin = 6 # how far the pusher base extends past the holes on its left edge (mm)
+squareHoleCount = 3 # square holes through each cutter's base plate, for threading wire to lift it out
+squareHoleSize = 2.0 # side length of each square hole (mm)
+labelFont = "/System/Library/Fonts/Supplemental/Arial.ttf" # font for the numbers on the stencil and cutters
+labelSize = 6.0 # height of the cutter numbers on the stencil (mm)
+cutterLabelSize = 3.0 # height of the cutter numbers cut into each cutter's base plate (mm)
+minCutterLabelSize = 1.5 # smallest a cutter number will shrink to on tiny cutters (mm)
 
 holePositions = [] # (x, y, cutterRadius) for every hole
 minPusherRadius = 0.5 # poles thinner than this are skipped and logged, as FreeCAD can't build them
@@ -68,7 +74,7 @@ def createFan1(cutterHeight):
 	createFanBase(cx,cy,distanceInner+12,distanceMiddle+12,distanceOuter+12, baseHeight)
 
 
-def createFan2(cutterHeight, createHolder=True, createBoxForMold=True):
+def createFan2(cutterHeight, squareHoleCount, squareHoleSize, createHolder=True, createBoxForMold=True):
 	cx = 10
 	cy = 95
 	distanceInner = 195
@@ -110,13 +116,13 @@ def createFan2(cutterHeight, createHolder=True, createBoxForMold=True):
 		# pusher stays full size so it can sit over the whole clay
 		createFanBase(cx,cy,distanceInner+12,distanceMiddle+18,distanceOuter+12, baseHeight, addScrewHoles=False, addTo=pusherLayers, addFixing=False, leftMargin=pusherMargin)
 
-		createCutterPieces(cutterHeight)
+		createCutterPieces(cutterHeight, squareHoleCount, squareHoleSize)
 
 	if createBoxForMold == True:
 		createFanBase(cx,cy,distanceInner+12,distanceMiddle+18,distanceOuter+12, 20.0, addScrewHoles=False, addTo=boxLayers)
 
 
-def createFan3(cutterHeight, createHolder=True, createBoxForMold=True):
+def createFan3(cutterHeight, squareHoleCount, squareHoleSize, labelFont, labelSize, cutterLabelSize, createHolder=True, createBoxForMold=True):
 	cx = 10
 	cy = 95
 	distanceInner = 195
@@ -158,7 +164,8 @@ def createFan3(cutterHeight, createHolder=True, createBoxForMold=True):
 		# pusher stays full size so it can sit over the whole clay
 		createFanBase(cx,cy,distanceInner+12,distanceMiddle+18,distanceOuter+12, baseHeight, addScrewHoles=False, addTo=pusherLayers, addFixing=False, leftMargin=pusherMargin)
 
-		createCutterPieces(cutterHeight)
+		groups = createCutterPieces(cutterHeight, squareHoleCount, squareHoleSize, labelFont, cutterLabelSize)
+		addCutterLabels(groups, holePositions, holderLayers, labelFont, labelSize)
 
 	if createBoxForMold == True:
 		createFanBase(cx,cy,distanceInner+12,distanceMiddle+18,distanceOuter+12, 20.0, addScrewHoles=False, addTo=boxLayers)
@@ -205,25 +212,41 @@ def convexHull(points):
 	return lower[:-1] + upper[:-1]
 
 
-def groupHoles(holes):
-	remaining = set(range(len(holes)))
-	groups = []
-	while remaining:
-		seed = min(remaining)
-		group = [seed]
-		remaining.discard(seed)
-		while len(group) < maxHolesPerCutter and remaining:
-			cx = sum(holes[i][0] for i in group) / len(group)
-			cy = sum(holes[i][1] for i in group) / len(group)
-			nearest = min(remaining, key=lambda i: math.hypot(holes[i][0]-cx, holes[i][1]-cy))
-			group.append(nearest)
-			remaining.discard(nearest)
-		groups.append(group)
-	return groups
+def groupHoles(holes, iterations=50):
+	# capacity-limited k-means: keeps each cutter compact and stops stray holes being left behind
+	n = len(holes)
+	k = math.ceil(n / maxHolesPerCutter)
+
+	# spread the starting centres out using farthest-point seeding
+	centres = [(holes[0][0], holes[0][1])]
+	while len(centres) < k:
+		far = max(range(n), key=lambda i: min(math.hypot(holes[i][0]-c[0], holes[i][1]-c[1]) for c in centres))
+		centres.append((holes[far][0], holes[far][1]))
+
+	for _ in range(iterations):
+		pairs = sorted((math.hypot(holes[i][0]-c[0], holes[i][1]-c[1]), i, j)
+		               for i in range(n) for j, c in enumerate(centres))
+		owner = [None] * n
+		counts = [0] * k
+		for _, i, j in pairs:
+			if owner[i] is None and counts[j] < maxHolesPerCutter:
+				owner[i] = j
+				counts[j] += 1
+
+		newCentres = []
+		for j in range(k):
+			members = [holes[i] for i in range(n) if owner[i] == j]
+			newCentres.append((sum(h[0] for h in members) / len(members), sum(h[1] for h in members) / len(members)))
+		if newCentres == centres:
+			break
+		centres = newCentres
+
+	return [[i for i in range(n) if owner[i] == j] for j in range(k)]
 
 
-def createCutterPieces(cutterHeight):
+def createCutterPieces(cutterHeight, squareHoleCount, squareHoleSize, labelFont=None, cutterLabelSize=None):
 	groups = groupHoles(holePositions)
+	clearance = 1.0
 	for n, group in enumerate(groups, start=1):
 		layers = getEmptyLayers()
 		plateOutline = []
@@ -235,12 +258,122 @@ def createCutterPieces(cutterHeight):
 				# cut out every other holder hole so this cutter never covers it
 				addBaseHolePart(App.activeDocument(), x, y, size, 0.25, layers)
 
+		plateHull = convexHull(plateOutline)
+		members = [holePositions[i] for i in group]
+		cx = sum(x for x, _, _ in members) / len(members)
+		cy = sum(y for _, y, _ in members) / len(members)
+
+		# keep the square holes and the number clear of every holder hole and of each other
+		avoid = [(x, y, size + 0.5 + clearance) for x, y, size in holePositions]
+
+		# square holes spread evenly round the plate, placed nearest to where each one should sit
+		squareHalf = squareHoleSize * 0.71
+		reach = max(math.hypot(x - cx, y - cy) for x, y in plateHull)
+		for k in range(squareHoleCount):
+			angle = 2 * pi * k / squareHoleCount
+			target = (cx + reach * cos(angle), cy + reach * sin(angle))
+			spot = findFreeSpot(plateHull, target, avoid, squareHalf, edgeMargin=squareHalf)
+			if spot is None:
+				print("Cutter {:02d}: no room for square hole {}".format(n, k + 1))
+				continue
+			avoid.append((spot[0], spot[1], squareHalf + clearance))
+			addPlateSquareHole(App.activeDocument(), spot[0], spot[1], squareHoleSize, baseHeight, layers)
+
+		# the cutter's number, cut through the plate, so you can tell which cutter goes where
+		if labelFont is not None:
+			# small cutters have little room, so shrink the digit until it fits
+			placedLabel = False
+			labelSize = cutterLabelSize
+			while labelSize >= minCutterLabelSize and not placedLabel:
+				label, labelRadius = makeLabelShape(str(n), labelFont, labelSize, baseHeight + 1)
+				spot = findFreeSpot(plateHull, (cx, cy), avoid, labelRadius, edgeMargin=labelRadius)
+				if spot is not None:
+					addLabelPart(App.activeDocument(), label, spot[0], spot[1], layers)
+					placedLabel = True
+				else:
+					labelSize -= 0.5
+			if not placedLabel:
+				print("Cutter {:02d}: no room for its number, even at {}mm".format(n, minCutterLabelSize))
+			elif labelSize < cutterLabelSize:
+				print("Cutter {:02d}: number shrunk to {}mm to fit".format(n, labelSize))
+
 		sketch = App.activeDocument().addObject('Sketcher::SketchObject', 'CutterSketch{:02d}'.format(n))
-		appendPointsToSketch(sketch, convexHull(plateOutline))
+		appendPointsToSketch(sketch, plateHull)
 		extrudeBase(sketch, baseHeight, layers)
 
 		groupHolesIntoStencil(layers, "Cutter {:02d}".format(n))
 	print("Created {} cutters".format(len(groups)))
+	return groups
+
+
+def pointInConvexPolygon(point, polygon):
+	# polygon is the convex hull from convexHull(), so every edge must have the point on the same side
+	px, py = point
+	signs = []
+	for i in range(len(polygon)):
+		(x1, y1) = polygon[i]
+		(x2, y2) = polygon[(i+1) % len(polygon)]
+		signs.append((x2-x1)*(py-y1) - (y2-y1)*(px-x1))
+	return all(s >= 0 for s in signs) or all(s <= 0 for s in signs)
+
+
+def distanceToEdges(point, polygon):
+	px, py = point
+	best = float('inf')
+	for i in range(len(polygon)):
+		(x1, y1) = polygon[i]
+		(x2, y2) = polygon[(i+1) % len(polygon)]
+		dx, dy = x2-x1, y2-y1
+		t = max(0.0, min(1.0, ((px-x1)*dx + (py-y1)*dy) / (dx*dx + dy*dy)))
+		best = min(best, math.hypot(px - (x1 + t*dx), py - (y1 + t*dy)))
+	return best
+
+
+def findFreeSpot(hull, target, avoid, radius, edgeMargin=0.0, step=1.0):
+	# grid point nearest to target that is inside the hull, at least edgeMargin from its edges,
+	# and at least radius from every avoided circle (x, y, r)
+	tx, ty = target
+	xs = [x for x, _ in hull]
+	ys = [y for _, y in hull]
+	candidates = []
+	x = min(xs)
+	while x <= max(xs):
+		y = min(ys)
+		while y <= max(ys):
+			candidates.append((math.hypot(x-tx, y-ty), x, y))
+			y += step
+		x += step
+	candidates.sort()
+
+	for _, px, py in candidates:
+		if not pointInConvexPolygon((px, py), hull):
+			continue
+		if distanceToEdges((px, py), hull) < edgeMargin:
+			continue
+		if any(math.hypot(px-ax, py-ay) < ar + radius for ax, ay, ar in avoid):
+			continue
+		return (px, py)
+	return None
+
+
+def addCutterLabels(groups, holes, addTo, fontFile, fontSize, depth=5, clearance=1.0, margin=8.0):
+	# number each cutter on the stencil, at the free spot nearest that cutter's holes, within the holder's edge margin
+	hull = convexHull([p for x, y, size in holes for p in circlePoints(x, y, size + margin)])
+	placed = []
+	for n, group in enumerate(groups, start=1):
+		label, labelRadius = makeLabelShape(str(n), fontFile, fontSize, depth)
+		members = [holes[i] for i in group]
+		cx = sum(x for x, _, _ in members) / len(members)
+		cy = sum(y for _, y, _ in members) / len(members)
+
+		avoid = [(hx, hy, hs + 0.5 + clearance) for hx, hy, hs in holes] + [(qx, qy, qr + clearance) for qx, qy, qr in placed]
+		spot = findFreeSpot(hull, (cx, cy), avoid, labelRadius)
+
+		if spot is None:
+			print("Could not place label {} on the stencil".format(n))
+			continue
+		placed.append((spot[0], spot[1], labelRadius))
+		addLabelPart(App.activeDocument(), label, spot[0], spot[1], addTo)
 
 
 def createFanBasePart(x,y,angle,width,length,height,addTo,leftMargin=0):
@@ -274,7 +407,7 @@ def createFanBasePart(x,y,angle,width,length,height,addTo,leftMargin=0):
 
 #createFan1()
 #createFan2()
-createFan3(cutterHeight, createBoxForMold=False)
+createFan3(cutterHeight, squareHoleCount, squareHoleSize, labelFont, labelSize, cutterLabelSize, createBoxForMold=False)
 groupHolesIntoStencil(holderLayers, "Stencil")
 groupHolesIntoStencil(pusherLayers, "Pusher")
 if len(boxLayers['outers']) > 0:

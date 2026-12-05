@@ -21,7 +21,8 @@ Notes for working on this repo: FreeCAD macros for making clay stencils, cutters
 
 - `getEmptyLayers()` returns `{'bases', 'inners', 'outers'}` lists.
 - `addCutterPart(doc,x,y,size,lineWidth,addTo,baseHeight)`: the cutter tube, radius `size`, with a collar at `size+0.5`.
-- `addTaperedCutterPart(doc,x,y,size,addTo,cutterHeight,baseHeight=2,wall=0.5)`: a tapered tube, `Part::Cone` with radius `size+0.5` at the base and `size` at the top, plus a straight bore of radius `size-wall`. `cutterHeight` is a parameter, not a global.
+- `addTaperedCutterPart(doc,x,y,size,addTo,cutterHeight,baseHeight=2,wall=0.5)`: a tapered tube, `Part::Cone` with radius `size+0.5` at the base and `size` at the top, plus a straight bore of radius `size-wall`. `cutterHeight` is a parameter, not a global. It has no square holes.
+- `addPlateSquareHole(doc,x,y,squareHoleSize,baseHeight,addTo)`: a vertical square hole `Part::Box` through the base plate, appended to `inners`.
 - `addPusherPart(doc,x,y,size,lineWidth,addTo,baseHeight,cutterHeight)`: a pusher pole, radius `size-2.5*lineWidth`. Height is `cutterHeight + baseHeight + 0.75`, so it follows the cutter height.
 - `addBaseHolePart(...)`: a hole cut from the plate, radius `size+0.5`.
 - `extrudeBase(shape,height,addTo)` appends to `addTo['bases']`.
@@ -30,10 +31,15 @@ Notes for working on this repo: FreeCAD macros for making clay stencils, cutters
 ## Art Deco Fan Stencil
 
 - Holder/stencil and pusher are full size. Cutters are split into groups.
-- `groupHoles` clusters holes by nearest neighbour, up to `maxHolesPerCutter` per group. The user changed this from 6 to 35 because 47 cutters was too many. The user is experimenting with this value, so the cutter count (currently 14) is expected to vary. Don't flag it as a problem.
+- `groupHoles` uses capacity-limited k-means (k = ceil(holes / `maxHolesPerCutter`)), so each cutter is compact and no stray holes are left far from their group. Don't go back to greedy nearest-neighbour grouping, as it left isolated holes. The user changed this from 6 to 35 because 47 cutters was too many. The user is experimenting with this value, so the cutter count (currently 14) is expected to vary. Don't flag it as a problem.
 - Each cutter is a convex plate around its own holes, extended by `cutterPlateMargin`. Every other hole is cut out of that plate with `addBaseHolePart`, so no cutter covers a hole it doesn't own.
 - Cutter plates may overlap each other. Only one cutter goes in the clay at a time.
-- Top-level settings: `baseHeight`, `cutterHeight`, `maxHolesPerCutter`, `cutterPlateMargin`, `cutterWall` (1mm), `pusherMargin` (6mm, applied to the left edge only via `leftMargin`), and `minPusherRadius` (0.5).
+- Top-level settings: `baseHeight`, `cutterHeight`, `maxHolesPerCutter`, `cutterPlateMargin`, `cutterWall` (1mm), `pusherMargin` (6mm, applied to the left edge only via `leftMargin`), `minPusherRadius` (0.5), `squareHoleCount` (3), `squareHoleSize` (2mm), `labelFont`, `labelSize` (stencil numbers, 6mm), `cutterLabelSize` (cutter numbers, 3mm), and `minCutterLabelSize` (1.5mm).
+- Each cutter's base plate has `squareHoleCount` vertical square holes, placed by `findFreeSpot` spread round the plate. They are `inners` of that cutter's own layer. Square holes are not in the tube walls.
+- Each cutter's number is cut through its own base plate by `createCutterPieces`, at the nearest free spot to the group centroid. If it doesn't fit, it shrinks by 0.5mm steps down to `minCutterLabelSize`, and it logs a message if it still doesn't fit.
+- `findFreeSpot(hull, target, avoid, radius, edgeMargin, step)` is the shared placement helper. It returns the nearest grid point inside the hull that is clear of every avoided circle `(x,y,r)`, or None.
+- Registration marks: each cutter's number is cut through the holder by `addCutterLabels`. It places the label at the nearest free spot inside the hole field plus an 8mm margin, clear of every hole and other label. Labels are `Part::Feature` shapes made by `makeLabelShape`/`addLabelPart` in `lib.py`, using the font at `labelFont`.
+- `createFan3(cutterHeight, squareHoleCount, squareHoleSize, labelFont, labelSize, cutterLabelSize, ...)` takes these as parameters. Values flow through parameters, not globals, as the user asked.
 - `createLineOfHoles` skips any pusher pole whose radius is below `minPusherRadius`. It logs a warning with the position, radius and hole size, so small holes can be found in the Report view.
 - Pass settings into each function as parameters (for example `createFan3(cutterHeight)` → `createCutterPieces(cutterHeight)`). Don't read top-level variables from inside functions.
 - Verification: run headlessly, check that each cutter's shape is valid, and check `common` volume against foreign hole cylinders (radius `size+0.5`) is zero.
