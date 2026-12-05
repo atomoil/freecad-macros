@@ -22,7 +22,7 @@ Notes for working on this repo: FreeCAD macros for making clay stencils, cutters
 - `getEmptyLayers()` returns `{'bases', 'inners', 'outers'}` lists.
 - `addCutterPart(doc,x,y,size,lineWidth,addTo,baseHeight)`: the cutter tube, radius `size`, with a collar at `size+0.5`.
 - `addTaperedCutterPart(doc,x,y,size,addTo,cutterHeight,baseHeight=2,wall=0.5)`: a tapered tube, `Part::Cone` with radius `size+0.5` at the base and `size` at the top, plus a straight bore of radius `size-wall`. `cutterHeight` is a parameter, not a global.
-- `addPusherPart(...)`: a pusher pole, radius `size-2.5*lineWidth`.
+- `addPusherPart(doc,x,y,size,lineWidth,addTo,baseHeight,cutterHeight)`: a pusher pole, radius `size-2.5*lineWidth`. Height is `cutterHeight + baseHeight + 0.75`, so it follows the cutter height.
 - `addBaseHolePart(...)`: a hole cut from the plate, radius `size+0.5`.
 - `extrudeBase(shape,height,addTo)` appends to `addTo['bases']`.
 - `groupHolesIntoStencil(addTo,name)` builds outers minus inners and sets the label. The object name gets an underscore (`Cutter_01`), not the space in the label.
@@ -30,7 +30,7 @@ Notes for working on this repo: FreeCAD macros for making clay stencils, cutters
 ## Art Deco Fan Stencil
 
 - Holder/stencil and pusher are full size. Cutters are split into groups.
-- `groupHoles` clusters holes by nearest neighbour, up to `maxHolesPerCutter` per group. The user changed this from 6 to 35 because 47 cutters was too many.
+- `groupHoles` clusters holes by nearest neighbour, up to `maxHolesPerCutter` per group. The user changed this from 6 to 35 because 47 cutters was too many. The user is experimenting with this value, so the cutter count (currently 14) is expected to vary. Don't flag it as a problem.
 - Each cutter is a convex plate around its own holes, extended by `cutterPlateMargin`. Every other hole is cut out of that plate with `addBaseHolePart`, so no cutter covers a hole it doesn't own.
 - Cutter plates may overlap each other. Only one cutter goes in the clay at a time.
 - Top-level settings: `baseHeight`, `cutterHeight`, `maxHolesPerCutter`, `cutterPlateMargin`, `cutterWall` (1mm), `pusherMargin` (6mm, applied to the left edge only via `leftMargin`), and `minPusherRadius` (0.5).

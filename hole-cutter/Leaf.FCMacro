@@ -166,7 +166,7 @@ def createHolesOnSpline(doc, spline, frequency, radius, angoff=0, keepRadius=0.5
 		lineWidth = 0.45
 		addBaseHolePart(doc, loc.x, loc.y, size=radius+0.5, lineWidth=lineWidth, addTo=holderLayers)
 		addCutterPart(doc, loc.x, loc.y, size=radius, lineWidth=lineWidth, addTo=cutterLayers, baseHeight=baseHeight)
-		addPusherPart(doc, loc.x, loc.y, size=radius, lineWidth=lineWidth, addTo=pusherLayers, baseHeight=baseHeight)
+		addPusherPart(doc, loc.x, loc.y, size=radius, lineWidth=lineWidth, addTo=pusherLayers, baseHeight=baseHeight, cutterHeight=baseHeight + baseHeight + 6.35)
 		# circle = doc.addObject("Part::Cylinder","circle-{}".format(i))
 		# circle.Radius = '{} mm'.format(radius)
 		# circle.Height = '3 mm'

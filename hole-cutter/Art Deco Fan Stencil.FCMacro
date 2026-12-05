@@ -19,7 +19,7 @@ pusherLayers = { 'bases': [], 'inners': [], 'outers': [] }
 boxLayers = { 'bases': [], 'inners': [], 'outers': [] }
 
 # The cutter is split into pieces so that no single piece covers a large area of clay
-maxHolesPerCutter = 35
+maxHolesPerCutter = 18
 cutterPlateMargin = 1.0 # how far each cutter plate extends beyond its holes
 cutterWall = 1.0 # wall thickness of the thinnest part of the cutter tube (at the top)
 pusherMargin = 6 # how far the pusher base extends past the holes on its left edge (mm)
@@ -28,7 +28,7 @@ holePositions = [] # (x, y, cutterRadius) for every hole
 minPusherRadius = 0.5 # poles thinner than this are skipped and logged, as FreeCAD can't build them
 
 
-def createLineOfHoles(ox,oy,angle,distance,total,offset=1):
+def createLineOfHoles(ox,oy,angle,distance,total,cutterHeight,offset=1):
 	margin = 2
 	holeSize = ((distance/total)/2 - margin) * offset
 	for i in range(0,total):
@@ -40,30 +40,30 @@ def createLineOfHoles(ox,oy,angle,distance,total,offset=1):
 		if poleRadius < minPusherRadius:
 			App.Console.PrintWarning("Skipped pusher pole at x={:.2f} y={:.2f}: radius {:.2f} mm is below {:.2f} mm (hole size {:.2f} mm)\n".format(x, y, poleRadius, minPusherRadius, thisHoleSize))
 		else:
-			addPusherPart(App.activeDocument(), x,y,thisHoleSize, 0.5, pusherLayers, baseHeight)
+			addPusherPart(App.activeDocument(), x,y,thisHoleSize, 0.5, pusherLayers, baseHeight, cutterHeight)
 		holePositions.append((x,y,thisHoleSize))
 
 
-def createFan1():
+def createFan1(cutterHeight):
 	cx = 10
 	cy = 95
 	distanceInner = 200
 	distanceMiddle = 175
 	distanceOuter = 150
 
-	createLineOfHoles(cx,cy+60,-12,distanceOuter,12)
-	createLineOfHoles(cx+5,cy+50,-10.3,distanceOuter-5,8)
-	createLineOfHoles(cx,cy+40,-8,distanceMiddle,14)
-	createLineOfHoles(cx+5,cy+30,-6.25,distanceMiddle-5,10)
-	createLineOfHoles(cx,cy+20,-4,distanceInner,16)
-	createLineOfHoles(cx+7,cy+10,-2.5,distanceInner-7,10)
-	createLineOfHoles(cx,cy,0, distanceInner,13)
-	createLineOfHoles(cx+7,cy-10,2.5,distanceInner-7,10)
-	createLineOfHoles(cx,cy-20,4,distanceInner,16)
-	createLineOfHoles(cx+5,cy-30,6.25,distanceMiddle-5,10)
-	createLineOfHoles(cx,cy-40,8,distanceMiddle,14)
-	createLineOfHoles(cx+5,cy-50,10.3,distanceOuter-5,8)
-	createLineOfHoles(cx,cy-60,12,distanceOuter,12)
+	createLineOfHoles(cx,cy+60,-12,distanceOuter,12,cutterHeight)
+	createLineOfHoles(cx+5,cy+50,-10.3,distanceOuter-5,8,cutterHeight)
+	createLineOfHoles(cx,cy+40,-8,distanceMiddle,14,cutterHeight)
+	createLineOfHoles(cx+5,cy+30,-6.25,distanceMiddle-5,10,cutterHeight)
+	createLineOfHoles(cx,cy+20,-4,distanceInner,16,cutterHeight)
+	createLineOfHoles(cx+7,cy+10,-2.5,distanceInner-7,10,cutterHeight)
+	createLineOfHoles(cx,cy,0, distanceInner,13,cutterHeight)
+	createLineOfHoles(cx+7,cy-10,2.5,distanceInner-7,10,cutterHeight)
+	createLineOfHoles(cx,cy-20,4,distanceInner,16,cutterHeight)
+	createLineOfHoles(cx+5,cy-30,6.25,distanceMiddle-5,10,cutterHeight)
+	createLineOfHoles(cx,cy-40,8,distanceMiddle,14,cutterHeight)
+	createLineOfHoles(cx+5,cy-50,10.3,distanceOuter-5,8,cutterHeight)
+	createLineOfHoles(cx,cy-60,12,distanceOuter,12,cutterHeight)
 
 	createFanBase(cx,cy,distanceInner+12,distanceMiddle+12,distanceOuter+12, baseHeight)
 
@@ -76,34 +76,34 @@ def createFan2(cutterHeight, createHolder=True, createBoxForMold=True):
 	distanceOuter = 150
 
 	if createHolder == True:
-		createLineOfHoles(cx,cy+60,-12,distanceOuter,12)
-		createLineOfHoles(cx+7,cy+55.5,-10.75,distanceOuter-12.5,11,0.8)
-		createLineOfHoles(cx,cy+50,-9.5,distanceOuter+2,12,0.65)
+		createLineOfHoles(cx,cy+60,-12,distanceOuter,12,cutterHeight)
+		createLineOfHoles(cx+7,cy+55.5,-10.75,distanceOuter-12.5,11,cutterHeight,0.8)
+		createLineOfHoles(cx,cy+50,-9.5,distanceOuter+2,12,cutterHeight,0.65)
 
-		createLineOfHoles(cx+7,cy+41.5,-8,distanceMiddle,13)
-		createLineOfHoles(cx,cy+35,-6.5,distanceMiddle,13,0.8)
-		createLineOfHoles(cx+7,cy+31,-5,distanceMiddle,13,0.65)
+		createLineOfHoles(cx+7,cy+41.5,-8,distanceMiddle,13,cutterHeight)
+		createLineOfHoles(cx,cy+35,-6.5,distanceMiddle,13,cutterHeight,0.8)
+		createLineOfHoles(cx+7,cy+31,-5,distanceMiddle,13,cutterHeight,0.65)
 
-		createLineOfHoles(cx,cy+20,-4,distanceInner,15)
-		createLineOfHoles(cx+7,cy+14,-3,distanceInner-14,14,0.8)
-		createLineOfHoles(cx,cy+9,-2,distanceInner,15,0.65)
-		createLineOfHoles(cx+7,cy+5,-1,distanceInner-14,14,0.45)
+		createLineOfHoles(cx,cy+20,-4,distanceInner,15,cutterHeight)
+		createLineOfHoles(cx+7,cy+14,-3,distanceInner-14,14,cutterHeight,0.8)
+		createLineOfHoles(cx,cy+9,-2,distanceInner,15,cutterHeight,0.65)
+		createLineOfHoles(cx+7,cy+5,-1,distanceInner-14,14,cutterHeight,0.45)
 
 		# createLineOfHoles(cx+7,cy,0,distanceInner-14,14,1.4) # middle
-		createLineOfHoles(cx,cy,0, distanceInner,15) # middle
+		createLineOfHoles(cx,cy,0, distanceInner,15,cutterHeight) # middle
 
-		createLineOfHoles(cx+7,cy-5,1,distanceInner-14,14,0.45)
-		createLineOfHoles(cx,cy-9,2,distanceInner,15,0.65)
-		createLineOfHoles(cx+7,cy-14,3,distanceInner-14,14,0.8)
-		createLineOfHoles(cx,cy-20,4,distanceInner,15)
+		createLineOfHoles(cx+7,cy-5,1,distanceInner-14,14,cutterHeight,0.45)
+		createLineOfHoles(cx,cy-9,2,distanceInner,15,cutterHeight,0.65)
+		createLineOfHoles(cx+7,cy-14,3,distanceInner-14,14,cutterHeight,0.8)
+		createLineOfHoles(cx,cy-20,4,distanceInner,15,cutterHeight)
 		
-		createLineOfHoles(cx+7,cy-31,5,distanceMiddle,13,0.65)
-		createLineOfHoles(cx,cy-35,6.5,distanceMiddle,13,0.8)
-		createLineOfHoles(cx+7,cy-41.5,8,distanceMiddle,13)
+		createLineOfHoles(cx+7,cy-31,5,distanceMiddle,13,cutterHeight,0.65)
+		createLineOfHoles(cx,cy-35,6.5,distanceMiddle,13,cutterHeight,0.8)
+		createLineOfHoles(cx+7,cy-41.5,8,distanceMiddle,13,cutterHeight)
 
-		createLineOfHoles(cx,cy-50,9.5,distanceOuter+2,12,0.65)
-		createLineOfHoles(cx+7,cy-55.5,10.75,distanceOuter-12.5,11,0.8)
-		createLineOfHoles(cx,cy-60,12,distanceOuter,12)
+		createLineOfHoles(cx,cy-50,9.5,distanceOuter+2,12,cutterHeight,0.65)
+		createLineOfHoles(cx+7,cy-55.5,10.75,distanceOuter-12.5,11,cutterHeight,0.8)
+		createLineOfHoles(cx,cy-60,12,distanceOuter,12,cutterHeight)
 
 		createFanBase(cx,cy,distanceInner+12,distanceMiddle+18,distanceOuter+12, baseHeight)
 
@@ -125,33 +125,33 @@ def createFan3(cutterHeight, createHolder=True, createBoxForMold=True):
 
 	if createHolder == True:
 
-		createLineOfHoles(cx,cy+63.5,-12,distanceOuter,12,1.0)
-		createLineOfHoles(cx+7,cy+59,-10.75,distanceOuter-12.5,11,0.95)
-		createLineOfHoles(cx,cy+53.5,-9.5,distanceOuter+2,12,0.75)
+		createLineOfHoles(cx,cy+63.5,-12,distanceOuter,12,cutterHeight,1.0)
+		createLineOfHoles(cx+7,cy+59,-10.75,distanceOuter-12.5,11,cutterHeight,0.95)
+		createLineOfHoles(cx,cy+53.5,-9.5,distanceOuter+2,12,cutterHeight,0.75)
 
-		createLineOfHoles(cx+7,cy+43.5,-8,distanceMiddle,13,1.0)
-		createLineOfHoles(cx,cy+38,-6.5,distanceMiddle,13,0.95)
-		createLineOfHoles(cx+7,cy+34,-5,distanceMiddle,13,0.75)
+		createLineOfHoles(cx+7,cy+43.5,-8,distanceMiddle,13,cutterHeight,1.0)
+		createLineOfHoles(cx,cy+38,-6.5,distanceMiddle,13,cutterHeight,0.95)
+		createLineOfHoles(cx+7,cy+34,-5,distanceMiddle,13,cutterHeight,0.75)
 
-		createLineOfHoles(cx,cy+23,-4,distanceInner,15,1.1)
-		createLineOfHoles(cx+7,cy+16.5,-3,distanceInner-14,14,0.8)
-		createLineOfHoles(cx,cy+11,-2,distanceInner,15,0.85)
-		createLineOfHoles(cx+7,cy+6,-1,distanceInner-14,14,0.75)
+		createLineOfHoles(cx,cy+23,-4,distanceInner,15,cutterHeight,1.1)
+		createLineOfHoles(cx+7,cy+16.5,-3,distanceInner-14,14,cutterHeight,0.8)
+		createLineOfHoles(cx,cy+11,-2,distanceInner,15,cutterHeight,0.85)
+		createLineOfHoles(cx+7,cy+6,-1,distanceInner-14,14,cutterHeight,0.75)
 
-		createLineOfHoles(cx,cy,0, distanceInner,15,1.0) # middle
+		createLineOfHoles(cx,cy,0, distanceInner,15,cutterHeight,1.0) # middle
 
-		createLineOfHoles(cx+7,cy-6,1,distanceInner-14,14,0.75)
-		createLineOfHoles(cx,cy-11,2,distanceInner,15,0.85)
-		createLineOfHoles(cx+7,cy-16.5,3,distanceInner-14,14,0.8)
-		createLineOfHoles(cx,cy-23,4,distanceInner,15,1.1)
+		createLineOfHoles(cx+7,cy-6,1,distanceInner-14,14,cutterHeight,0.75)
+		createLineOfHoles(cx,cy-11,2,distanceInner,15,cutterHeight,0.85)
+		createLineOfHoles(cx+7,cy-16.5,3,distanceInner-14,14,cutterHeight,0.8)
+		createLineOfHoles(cx,cy-23,4,distanceInner,15,cutterHeight,1.1)
 
-		createLineOfHoles(cx+7,cy-34,5,distanceMiddle,13,0.75)
-		createLineOfHoles(cx,cy-38,6.5,distanceMiddle,13,0.95)
-		createLineOfHoles(cx+7,cy-43.5,8,distanceMiddle,13)
+		createLineOfHoles(cx+7,cy-34,5,distanceMiddle,13,cutterHeight,0.75)
+		createLineOfHoles(cx,cy-38,6.5,distanceMiddle,13,cutterHeight,0.95)
+		createLineOfHoles(cx+7,cy-43.5,8,distanceMiddle,13,cutterHeight)
 
-		createLineOfHoles(cx,cy-53.5,9.5,distanceOuter+2,12,0.75)
-		createLineOfHoles(cx+7,cy-59,10.75,distanceOuter-12.5,11,0.95)
-		createLineOfHoles(cx,cy-63.5,12,distanceOuter,12,1.0)
+		createLineOfHoles(cx,cy-53.5,9.5,distanceOuter+2,12,cutterHeight,0.75)
+		createLineOfHoles(cx+7,cy-59,10.75,distanceOuter-12.5,11,cutterHeight,0.95)
+		createLineOfHoles(cx,cy-63.5,12,distanceOuter,12,cutterHeight,1.0)
 
 		createFanBase(cx,cy,distanceInner+12,distanceMiddle+18,distanceOuter+12, baseHeight)
 
@@ -274,7 +274,8 @@ def createFanBasePart(x,y,angle,width,length,height,addTo,leftMargin=0):
 
 #createFan1()
 #createFan2()
-createFan3(cutterHeight)
+createFan3(cutterHeight, createBoxForMold=False)
 groupHolesIntoStencil(holderLayers, "Stencil")
 groupHolesIntoStencil(pusherLayers, "Pusher")
-groupHolesIntoStencil(boxLayers, "Box")
+if len(boxLayers['outers']) > 0:
+	groupHolesIntoStencil(boxLayers, "Box")
