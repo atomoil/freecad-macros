@@ -73,11 +73,9 @@ def addCutterPart (doc, x, y, size, lineWidth, addTo, baseHeight=2):
 	addTo['outers'].append(outerSupport2)
 
 
-def addTaperedCutterPart (doc, x, y, size, addTo, baseHeight=2, wall=0.5):
+def addTaperedCutterPart (doc, x, y, size, addTo, cutterHeight, baseHeight=2, wall=0.5):
 
 	# same overall height as addCutterPart, but the outer is one cone: wide at the base, narrow at the top
-	cutterHeight = baseHeight + baseHeight + 6.35
-
 	outer = doc.addObject("Part::Cone","OuterTaper")
 	outer.Radius1 = '{} mm'.format(size+0.5)
 	outer.Radius2 = '{} mm'.format(size)

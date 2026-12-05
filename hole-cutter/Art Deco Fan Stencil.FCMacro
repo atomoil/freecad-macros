@@ -10,7 +10,9 @@ from math import cos, sin, pi
 from lib import trig, addCutterPart, addTaperedCutterPart, addPusherPart, addBaseHolePart, appendPointsToSketch, groupHolesIntoStencil, createPerpendicularBase, extrudeBase, getEmptyLayers
 
 
-baseHeight = 0.75 # 1.25
+baseHeight = 1.25 # 0.75
+# cutter tube height; 6.35mm = (1/4") / 9.525mm = (3/8")
+cutterHeight = baseHeight + baseHeight + 9.525
 
 holderLayers = { 'bases': [], 'inners': [], 'outers': [] }
 pusherLayers = { 'bases': [], 'inners': [], 'outers': [] }
@@ -66,7 +68,7 @@ def createFan1():
 	createFanBase(cx,cy,distanceInner+12,distanceMiddle+12,distanceOuter+12, baseHeight)
 
 
-def createFan2(createHolder=True, createBoxForMold=True):
+def createFan2(cutterHeight, createHolder=True, createBoxForMold=True):
 	cx = 10
 	cy = 95
 	distanceInner = 195
@@ -108,13 +110,13 @@ def createFan2(createHolder=True, createBoxForMold=True):
 		# pusher stays full size so it can sit over the whole clay
 		createFanBase(cx,cy,distanceInner+12,distanceMiddle+18,distanceOuter+12, baseHeight, addScrewHoles=False, addTo=pusherLayers, addFixing=False, leftMargin=pusherMargin)
 
-		createCutterPieces()
+		createCutterPieces(cutterHeight)
 
 	if createBoxForMold == True:
 		createFanBase(cx,cy,distanceInner+12,distanceMiddle+18,distanceOuter+12, 20.0, addScrewHoles=False, addTo=boxLayers)
 
 
-def createFan3(createHolder=True, createBoxForMold=True):
+def createFan3(cutterHeight, createHolder=True, createBoxForMold=True):
 	cx = 10
 	cy = 95
 	distanceInner = 195
@@ -122,41 +124,41 @@ def createFan3(createHolder=True, createBoxForMold=True):
 	distanceOuter = 150
 
 	if createHolder == True:
-		createLineOfHoles(cx,cy+60,-12,distanceOuter,12)
-		createLineOfHoles(cx+7,cy+55.5,-10.75,distanceOuter-12.5,11,0.8)
-		createLineOfHoles(cx,cy+50,-9.5,distanceOuter+2,12,0.65)
 
-		createLineOfHoles(cx+7,cy+41.5,-8,distanceMiddle,13)
-		createLineOfHoles(cx,cy+35,-6.5,distanceMiddle,13,0.8)
-		createLineOfHoles(cx+7,cy+31,-5,distanceMiddle,13,0.65)
+		createLineOfHoles(cx,cy+63.5,-12,distanceOuter,12,1.0)
+		createLineOfHoles(cx+7,cy+59,-10.75,distanceOuter-12.5,11,0.95)
+		createLineOfHoles(cx,cy+53.5,-9.5,distanceOuter+2,12,0.75)
 
-		createLineOfHoles(cx,cy+20,-4,distanceInner,15)
-		createLineOfHoles(cx+7,cy+14,-3,distanceInner-14,14,0.8)
-		createLineOfHoles(cx,cy+9,-2,distanceInner,15,0.65)
-		createLineOfHoles(cx+7,cy+5,-1,distanceInner-14,14,0.45)
+		createLineOfHoles(cx+7,cy+43.5,-8,distanceMiddle,13,1.0)
+		createLineOfHoles(cx,cy+38,-6.5,distanceMiddle,13,0.95)
+		createLineOfHoles(cx+7,cy+34,-5,distanceMiddle,13,0.75)
 
-		# createLineOfHoles(cx+7,cy,0,distanceInner-14,14,1.4) # middle
-		createLineOfHoles(cx,cy,0, distanceInner,15) # middle
+		createLineOfHoles(cx,cy+23,-4,distanceInner,15,1.1)
+		createLineOfHoles(cx+7,cy+16.5,-3,distanceInner-14,14,0.8)
+		createLineOfHoles(cx,cy+11,-2,distanceInner,15,0.85)
+		createLineOfHoles(cx+7,cy+6,-1,distanceInner-14,14,0.75)
 
-		createLineOfHoles(cx+7,cy-5,1,distanceInner-14,14,0.45)
-		createLineOfHoles(cx,cy-9,2,distanceInner,15,0.65)
-		createLineOfHoles(cx+7,cy-14,3,distanceInner-14,14,0.8)
-		createLineOfHoles(cx,cy-20,4,distanceInner,15)
+		createLineOfHoles(cx,cy,0, distanceInner,15,1.0) # middle
 
-		createLineOfHoles(cx+7,cy-31,5,distanceMiddle,13,0.65)
-		createLineOfHoles(cx,cy-35,6.5,distanceMiddle,13,0.8)
-		createLineOfHoles(cx+7,cy-41.5,8,distanceMiddle,13)
+		createLineOfHoles(cx+7,cy-6,1,distanceInner-14,14,0.75)
+		createLineOfHoles(cx,cy-11,2,distanceInner,15,0.85)
+		createLineOfHoles(cx+7,cy-16.5,3,distanceInner-14,14,0.8)
+		createLineOfHoles(cx,cy-23,4,distanceInner,15,1.1)
 
-		createLineOfHoles(cx,cy-50,9.5,distanceOuter+2,12,0.65)
-		createLineOfHoles(cx+7,cy-55.5,10.75,distanceOuter-12.5,11,0.8)
-		createLineOfHoles(cx,cy-60,12,distanceOuter,12)
+		createLineOfHoles(cx+7,cy-34,5,distanceMiddle,13,0.75)
+		createLineOfHoles(cx,cy-38,6.5,distanceMiddle,13,0.95)
+		createLineOfHoles(cx+7,cy-43.5,8,distanceMiddle,13)
+
+		createLineOfHoles(cx,cy-53.5,9.5,distanceOuter+2,12,0.75)
+		createLineOfHoles(cx+7,cy-59,10.75,distanceOuter-12.5,11,0.95)
+		createLineOfHoles(cx,cy-63.5,12,distanceOuter,12,1.0)
 
 		createFanBase(cx,cy,distanceInner+12,distanceMiddle+18,distanceOuter+12, baseHeight)
 
 		# pusher stays full size so it can sit over the whole clay
 		createFanBase(cx,cy,distanceInner+12,distanceMiddle+18,distanceOuter+12, baseHeight, addScrewHoles=False, addTo=pusherLayers, addFixing=False, leftMargin=pusherMargin)
 
-		createCutterPieces()
+		createCutterPieces(cutterHeight)
 
 	if createBoxForMold == True:
 		createFanBase(cx,cy,distanceInner+12,distanceMiddle+18,distanceOuter+12, 20.0, addScrewHoles=False, addTo=boxLayers)
@@ -164,13 +166,15 @@ def createFan3(createHolder=True, createBoxForMold=True):
 
 def createFanBase(cx,cy,distanceInner,distanceMiddle,distanceOuter, height, addScrewHoles=True, addTo=holderLayers, addFixing=True, leftMargin=0):
 
-	createFanBasePart(cx,cy,12+1,60+8,distanceOuter, height, addTo, leftMargin)
-	createFanBasePart(cx,cy,8+1,40+8,distanceMiddle, height, addTo, leftMargin)
-	createFanBasePart(cx,cy,4+1,20+8,distanceInner, height, addTo, leftMargin)
+	margin = 11
+
+	createFanBasePart(cx,cy,12+1,60+margin,distanceOuter, height, addTo, leftMargin)
+	createFanBasePart(cx,cy,8+1,40+margin,distanceMiddle, height, addTo, leftMargin)
+	createFanBasePart(cx,cy,4+1,20+margin,distanceInner, height, addTo, leftMargin)
 
 	# base for fixings
 	if addFixing == True:
-		createPerpendicularBase(cx-30,cy-(60+8),30,(60+8)*2, height, addTo)
+		createPerpendicularBase(cx-30,cy-(60+margin),30,(60+margin)*2, height, addTo)
 	
 	# screw holes
 	if addScrewHoles == True:
@@ -218,14 +222,14 @@ def groupHoles(holes):
 	return groups
 
 
-def createCutterPieces():
+def createCutterPieces(cutterHeight):
 	groups = groupHoles(holePositions)
 	for n, group in enumerate(groups, start=1):
 		layers = getEmptyLayers()
 		plateOutline = []
 		for i, (x, y, size) in enumerate(holePositions):
 			if i in group:
-				addTaperedCutterPart(App.activeDocument(), x, y, size, layers, baseHeight, wall=cutterWall)
+				addTaperedCutterPart(App.activeDocument(), x, y, size, layers, cutterHeight, baseHeight, wall=cutterWall)
 				plateOutline += circlePoints(x, y, size + 0.5 + cutterPlateMargin)
 			else:
 				# cut out every other holder hole so this cutter never covers it
@@ -270,7 +274,7 @@ def createFanBasePart(x,y,angle,width,length,height,addTo,leftMargin=0):
 
 #createFan1()
 #createFan2()
-createFan3()
+createFan3(cutterHeight)
 groupHolesIntoStencil(holderLayers, "Stencil")
 groupHolesIntoStencil(pusherLayers, "Pusher")
 groupHolesIntoStencil(boxLayers, "Box")
