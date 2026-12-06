@@ -151,9 +151,9 @@ def makeLabelShape(text, fontFile, fontSize, depth):
 	return label, bb.DiagonalLength / 2
 
 
-def addLabelPart(doc, label, x, y, addTo):
+def addLabelPart(doc, label, x, y, addTo, z=0.0):
 	shape = label.copy()
-	shape.translate(Vector(x,y,0))
+	shape.translate(Vector(x,y,z))
 	feature = doc.addObject("Part::Feature","Label")
 	feature.Shape = shape
 	addTo['inners'].append(feature)
