@@ -76,7 +76,7 @@ def createFan1(cutterHeight):
 	createFanBase(cx,cy,distanceInner+12,distanceMiddle+12,distanceOuter+12, baseHeight)
 
 
-def createFan2(cutterHeight, squareHoleCount, squareHoleSize, squareHoleBand, createHolder=True, createBoxForMold=True):
+def createFan2(cutterHeight, squareHoleCount, squareHoleSize, squareHoleBand, labelFont, labelSize, cutterLabelSize, cutterLabelDepth, createHolder=True, createBoxForMold=True):
 	cx = 10
 	cy = 95
 	distanceInner = 195
@@ -118,7 +118,8 @@ def createFan2(cutterHeight, squareHoleCount, squareHoleSize, squareHoleBand, cr
 		# pusher stays full size so it can sit over the whole clay
 		createFanBase(cx,cy,distanceInner+12,distanceMiddle+18,distanceOuter+12, baseHeight, addScrewHoles=False, addTo=pusherLayers, addFixing=False, leftMargin=pusherMargin)
 
-		createCutterPieces(cutterHeight, squareHoleCount, squareHoleSize, squareHoleBand)
+		groups, labelSpots = createCutterPieces(cutterHeight, squareHoleCount, squareHoleSize, squareHoleBand, labelFont, cutterLabelSize, cutterLabelDepth)
+		addCutterLabels(groups, labelSpots, holePositions, holderLayers, labelFont, labelSize, cutterLabelDepth)
 
 	if createBoxForMold == True:
 		createFanBase(cx,cy,distanceInner+12,distanceMiddle+18,distanceOuter+12, 20.0, addScrewHoles=False, addTo=boxLayers)
@@ -448,8 +449,11 @@ def flipStencilBesideCutters(gap=10.0):
 
 
 #createFan1()
-#createFan2()
-createFan3(cutterHeight, squareHoleCount, squareHoleSize, squareHoleBand, labelFont, labelSize, cutterLabelSize, cutterLabelDepth, createBoxForMold=False)
+createFan2(cutterHeight, squareHoleCount, squareHoleSize, squareHoleBand, labelFont, labelSize, cutterLabelSize, cutterLabelDepth, createBoxForMold=False)
+# createFan3 is a newer layout, with more spacing and slightly larger, originally to help with the pushers, but
+# we've realised the pushers are not a great feature, and we're keeping the old layout as we have resin molds,
+# and some "speaker grooves" already 3D printed, and the new design isn't significantly different enough.
+# createFan3(cutterHeight, squareHoleCount, squareHoleSize, squareHoleBand, labelFont, labelSize, cutterLabelSize, cutterLabelDepth, createBoxForMold=False)
 groupHolesIntoStencil(holderLayers, "Stencil")
 flipStencilBesideCutters()
 groupHolesIntoStencil(pusherLayers, "Pusher")
